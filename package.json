@@ -1,0 +1,29 @@
+{
+  "name": "p-009-tab-shelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tab Shelf",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "eslint src tests scripts && node --test \"tests/**/*.test.mjs\"",
+    "lint": "eslint src tests scripts",
+    "check": "node scripts/check.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "bootstrap": "^5.3.3",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^15.14.0",
+    "linkedom": "^0.18.15",
+    "rtlcss": "^4.3.0",
+    "sass": "^1.83.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

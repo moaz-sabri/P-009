@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Shelf",
+  "version": "1.0.0",
+  "description": "Save unused tabs in one click and get a few back every day.",
+  "icons": {
+    "192": "icons/icon-192.png",
+    "512": "icons/icon-512.png"
+  },
+  "action": {
+    "default_title": "Tab Shelf"
+  },
+  "background": {
+    "service_worker": "assets/background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "tabs",
+    "contextMenus",
+    "sidePanel"
+  ],
+  "commands": {
+    "open-panel": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Open the Tab Shelf side panel"
+    },
+    "open-slot-1": {
+      "description": "Open the saved site bound to slot 1"
+    },
+    "open-slot-2": {
+      "description": "Open the saved site bound to slot 2"
+    },
+    "open-slot-3": {
+      "description": "Open the saved site bound to slot 3"
+    },
+    "open-slot-4": {
+      "description": "Open the saved site bound to slot 4"
+    },
+    "open-slot-5": {
+      "description": "Open the saved site bound to slot 5"
+    },
+    "open-slot-6": {
+      "description": "Open the saved site bound to slot 6"
+    },
+    "open-slot-7": {
+      "description": "Open the saved site bound to slot 7"
+    },
+    "open-slot-8": {
+      "description": "Open the saved site bound to slot 8"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  }
+}
