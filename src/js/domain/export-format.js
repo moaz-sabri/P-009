@@ -10,7 +10,7 @@ export function buildExport({ items, sets, settings }, now) {
     return { app: "tab-shelf", schemaVersion: SCHEMA_VERSION, exportedAt: now, items, sets, settings: kept };
 }
 
-function cleanItem(raw) {
+export function cleanItem(raw) {
     if (!raw || typeof raw !== "object" || !str(raw.id) || !str(raw.url) || !str(raw.normalizedUrl) || !STATES.has(raw.state)) return null;
     return {
         id: raw.id, url: raw.url, normalizedUrl: raw.normalizedUrl, title: str(raw.title) || raw.url, domain: str(raw.domain),
@@ -20,7 +20,7 @@ function cleanItem(raw) {
     };
 }
 
-function cleanSet(raw) {
+export function cleanSet(raw) {
     if (!raw || typeof raw !== "object" || !str(raw.id) || !str(raw.name)) return null;
     return { id: raw.id, name: raw.name, auto: raw.auto === true, createdAt: num(raw.createdAt) };
 }

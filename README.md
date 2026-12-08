@@ -4,7 +4,7 @@
 > رف التبويبات — بدل أن تضيع التبويبات في أرشيف، كل موقع محفوظ له عمر وموعد عودة.
 
 ## ما هو
-إضافة متصفح محلية بالكامل (بدون حساب أو خادم) تحفظ التبويبات غير المستعملة بنقرة واحدة، وتعيد إليك القليل منها كل يوم بدل دفنها في أرشيف، مع مشغّل سريع بالرموز الشخصية.
+إضافة متصفح Local-First (تعمل كاملة بلا حساب أو خادم) تحفظ التبويبات غير المستعملة بنقرة واحدة، وتعيد إليك القليل منها كل يوم بدل دفنها في أرشيف، مع مشغّل سريع بالرموز الشخصية. ومن يسجّل الدخول عبر TAM تتزامن مواقعه ومجموعاته بين متصفحاته وأجهزته.
 
 **الوظيفة:**
 - لوحة جانبية بطول الصفحة تُفتح بالأيقونة أو باختصار فوري، وتعرض كل المواقع
@@ -16,24 +16,27 @@
 - مشغّل سريع برموز شخصية (Alt+Shift+S)
 - حتى 8 اختصارات مخصّصة تفتح مواقعك المفضّلة فوراً
 - إعدادات وإرشادات ونسخ احتياطي JSON وتراجع فوري
+- دخول اختياري عبر TAM ومزامنة المواقع والمجموعات فقط بين المتصفحات والأجهزة
 
-**النوع:** `frontend` · **اللغات:** ar، en · **الإضافات:** browser-extension
+**النوع:** `full-stack` · **اللغات:** ar، en · **الإضافات:** browser-extension، Backend: PHP + Twig + Eloquent + MySQL (الدخول عبر TAM والمزامنة فقط)
 
 ## التشغيل
 | الطريقة | الأمر | العنوان |
 |---|---|---|
 | تطوير | `npm install && npm run dev` | http://127.0.0.1:8009 |
-| Docker | `docker compose up -d` | http://127.0.0.1:8009 |
-| نشر | `npm ci && npm run build` ← ارفع `dist/` | أي استضافة ثابتة |
+| Docker | `docker compose up -d` | http://127.0.0.1:8009 · phpMyAdmin http://127.0.0.1:9009 |
+| نشر | `npm run build` + `composer install --no-dev` ← خادم PHP | [DEPLOYMENT](docs/DEPLOYMENT.md) |
 
-الأوامر الموحّدة: `npm run dev` · `npm run build` · `npm test` · `npm run check`.
+الأوامر الموحّدة: `npm run dev` · `npm run build` · `npm test` · `npm run check` · `composer test`.
 
 ## البنية
 ```
-src/            js (ui · services · repositories · domain · foundation) · sass · i18n · index.html
-public/         icons/ وملفات ثابتة
-tests/          *.test.mjs
-dist/           ناتج البناء
+app/            Controllers · Services · Repositories · Models · Middleware · Core (Foundation)
+templates/      Twig: layouts · pages · partials
+database/       migrations (+ seeds)
+src/            js (ui · services · repositories · domain · foundation) · sass · i18n
+public/         index.php + assets/ (البناء)
+tests/          php/ + *.test.mjs
 docs/ AI/ docker/ scripts/  — نفس الشكل في كل مشاريع Foundation
 ```
 
@@ -43,7 +46,7 @@ docs/ AI/ docker/ scripts/  — نفس الشكل في كل مشاريع Foundat
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | الطبقات والبيانات |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | الأوامر وأين أضيف |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | النشر |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | التالي وأرشيف الأفكار |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | التالي |
 | [AI/PROJECT.md](AI/PROJECT.md) | تعريف المشروع للذكاء الاصطناعي |
 | [CHANGELOG.md](CHANGELOG.md) | سجل التغييرات |
 

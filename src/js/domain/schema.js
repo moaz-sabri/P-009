@@ -2,8 +2,10 @@
 import { domainOf } from "./url-normalize.js";
 
 export const DB_NAME = "p009";
-export const DB_VERSION = 1;
-export const STORES = Object.freeze({ items: "items", sets: "sets", settings: "settings" });
+export const DB_VERSION = 2;
+export const STORES = Object.freeze({ items: "items", sets: "sets", settings: "settings", outbox: "outbox", sync: "sync", account: "account" });
+/** What is shared between browsers and devices once signed in: saved sites and groups only. */
+export const SYNCED = Object.freeze(["items", "sets"]);
 export const INTENTS = Object.freeze(["later", "ref"]);
 
 export const DEFAULT_SETTINGS = Object.freeze({

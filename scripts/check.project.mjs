@@ -9,7 +9,9 @@ const pkg = JSON.parse(await readFile("package.json", "utf8"));
 if (manifest.manifest_version !== 3) errors.push("manifest.json: manifest_version must be 3");
 if (manifest.version !== pkg.version) errors.push(`manifest.json: version ${manifest.version} != package.json ${pkg.version}`);
 if (JSON.stringify(manifest.permissions) !== '["tabs","contextMenus","sidePanel"]') errors.push('manifest.json: permissions must be exactly ["tabs","contextMenus","sidePanel"]');
-for (const key of ["host_permissions", "optional_permissions", "optional_host_permissions", "content_scripts"]) {
+// "identity" is asked for only when the user presses Sign in (it opens the TAM sign-in window); nothing else is optional.
+if (JSON.stringify(manifest.optional_permissions) !== '["identity"]') errors.push('manifest.json: optional_permissions must be exactly ["identity"]');
+for (const key of ["host_permissions", "optional_host_permissions", "content_scripts"]) {
     if (key in manifest) errors.push(`manifest.json: "${key}" is not allowed (no site access)`);
 }
 

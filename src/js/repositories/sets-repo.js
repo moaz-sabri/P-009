@@ -1,13 +1,13 @@
 import { STORES } from "../domain/schema.js";
-import { call } from "./db.js";
+import { call, callTracked } from "./db.js";
 
 const S = STORES.sets;
 
-export function createSetsRepo(db) {
+export function createSetsRepo(db, onChange) {
     return {
         get: async id => (await call(db, S, "readonly", s => s.get(id))) ?? null,
         getAll: () => call(db, S, "readonly", s => s.getAll()),
-        put: set => call(db, S, "readwrite", s => { s.put(set); }),
-        remove: id => call(db, S, "readwrite", s => { s.delete(id); })
+        put: set => callTracked(db, S, s => { s.put(set); return [set.id]; }, onChange),
+        remove: id => callTracked(db, S, s => { s.delete(id); return [id]; }, onChange)
     };
 }

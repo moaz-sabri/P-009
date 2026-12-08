@@ -10,6 +10,9 @@ import { openSlot } from "./services/launcher.js";
 import { parseGroupCommand } from "./domain/panel-commands.js";
 import { quickSave, requestPanel } from "./services/quick.js";
 import { handleMenuClick, rebuildMenus } from "./services/menus.js";
+import { createAccountRepo } from "./repositories/account-repo.js";
+import { createAccountService } from "./services/account.js";
+import { createCloudSession } from "./services/cloud-session.js";
 import { createSync } from "./services/sync.js";
 
 const host = createHost();
@@ -18,7 +21,12 @@ const sync = createSync();
 async function withRepos(fn) {
     const db = await openDb();
     try {
-        return await fn({ itemsRepo: createItemsRepo(db), setsRepo: createSetsRepo(db), settingsRepo: createSettingsRepo(db) });
+        const itemsRepo = createItemsRepo(db);
+        const setsRepo = createSetsRepo(db);
+        const session = createCloudSession({ db, account: createAccountService({ repo: createAccountRepo(db), host }), itemsRepo, setsRepo, notify: () => sync.notify() });
+        // After a save, the account gets it at once (best effort: offline or signed out, it waits in the outbox).
+        const push = () => session.run().catch(() => {});
+        return await fn({ itemsRepo, setsRepo, settingsRepo: createSettingsRepo(db), push });
     } finally {
         db.close();
     }
@@ -57,6 +65,7 @@ host.onCommand((command, tab) => {
             }
             sync.notify();
             await runMaintenance({ ...repos, host, now: Date.now() });
+            await repos.push();
         });
         return;
     }
@@ -67,6 +76,7 @@ host.onCommand((command, tab) => {
             const item = await openSlot({ n, settings: await repos.settingsRepo.get(), itemsRepo: repos.itemsRepo, host, now: Date.now() });
             if (item) sync.notify(); else await flashBadge("?");
             await runMaintenance({ ...repos, host, now: Date.now() });
+            await repos.push();
         });
     }
 });
@@ -86,4 +96,5 @@ host.onMenuClick((info, tab) => withRepos(async repos => {
         await flashBadge("✓"); // the only feedback a context menu can give
     }
     await runMaintenance({ ...repos, host, now: Date.now() });
+    await repos.push();
 }));

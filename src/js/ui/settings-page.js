@@ -10,6 +10,7 @@ import { h } from "../foundation/ui/dom.js";
 import { i18n, t } from "../i18n.js";
 import { exportAll, importAll } from "../services/backup.js";
 import { theme } from "../theme.js";
+import { accountCard } from "./account.js";
 import { download } from "./download.js";
 
 const DURATIONS = [["freshDays", "settings.fresh"], ["fadingDays", "settings.fading"], ["trashDays", "settings.trash"]];
@@ -116,6 +117,7 @@ export async function settingsPage(ctx) {
             h("ul.small.text-body-secondary", {}, t("groups.help").split("\n").map(line => h("li", {}, line))),
             groupRows.map(r => r.row),
             h("div.d-flex.gap-2", {}, button(t("common.save"), saveGroupSlots, "primary"), button(t("slots.openShortcuts"), () => host.openTab("chrome://extensions/shortcuts"), "outline-secondary"))),
+        ctx.cloud && accountCard(ctx.cloud),
         card(t("settings.backup"),
             h("p.small.text-body-secondary", {}, date ? t("settings.lastBackup", { date }) : t("settings.neverBackup")),
             h("div.mb-3", {}, button(t("settings.export"), async () => {

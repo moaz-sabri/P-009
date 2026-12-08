@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="{{ lang() }}" dir="{{ dir() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ t('app.title') }}{% endblock %}</title>
+  <link rel="icon" href="{{ asset('icons/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ asset('assets/app.css') }}">
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

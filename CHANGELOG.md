@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+### Added
+- Optional account (sign in with TAM from Settings): saved sites and groups sync between browsers and devices; settings and shortcuts stay per browser. Everything works without an account.
+- Local data is merged into the account at first sign-in; the latest edit wins; duplicate sites and groups from different browsers are merged the same way on every device.
+- Server (`app/`, Slim + MySQL) with its own database, plan limits and CORS for extension origins.
+### Changed
+- Project type is now full-stack: the extension builds into `public/` (load that folder as the unpacked extension).
+- The manifest gains the optional permission `identity` (asked only when you press Sign in). Database v2 (outbox, sync, account).
+
 ## [1.1.0] - 2026-12-07
 ### Added
 - Grid view (icons only) next to the list view, in the panel and the shelf; remembered in settings.
