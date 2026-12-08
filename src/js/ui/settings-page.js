@@ -2,7 +2,9 @@
 import { resolveLife } from "../domain/lifecycle.js";
 import { DEFAULT_SETTINGS } from "../domain/schema.js";
 import { isValidCode, normalizeCode } from "../domain/shortcut-code.js";
+import { GROUP_SLOT_COUNT, groupCommand } from "../domain/panel-commands.js";
 import { SLOT_COUNT, findSlotItem, slotCommand } from "../domain/slots.js";
+import { setSelect } from "./common.js";
 import { button, card, segmented, toast } from "../foundation/ui/components.js";
 import { h } from "../foundation/ui/dom.js";
 import { i18n, t } from "../i18n.js";
@@ -57,6 +59,22 @@ export async function settingsPage(ctx) {
         return { field, row: h("div.d-flex.align-items-start.gap-2.mb-2", {}, h("span.fw-medium.text-nowrap.pt-1", {}, t("slots.slot", { n })), h("div.flex-grow-1", {}, field, status), h("span.pt-1", {}, key)) };
     });
 
+    const sets = await setsRepo.getAll();
+    const groupRows = Array.from({ length: GROUP_SLOT_COUNT }, (_, i) => i + 1).map(n => {
+        let value = sets.some(x => x.id === settings.groupSlots?.[n]) ? settings.groupSlots[n] : "";
+        const select = setSelect(sets.filter(x => !x.auto), value, v => { value = v; });
+        const key = h("code.small.text-nowrap", { dir: "ltr" }, keys[groupCommand(n)] || t("slots.noKey"));
+        return { get value() { return value; }, row: h("div.d-flex.align-items-center.gap-2.mb-2", {}, h("span.fw-medium.text-nowrap", {}, t("groups.slot", { n })), h("div.flex-grow-1", {}, select), key) };
+    });
+
+    async function saveGroupSlots() {
+        const map = {};
+        for (const [i, r] of groupRows.entries()) if (r.value) map[i + 1] = r.value;
+        await settingsRepo.set("groupSlots", map);
+        sync.notify();
+        toast(t("settings.saved"));
+    }
+
     async function saveSlots() {
         const slots = {};
         for (const [i, { field }] of slotRows.entries()) {
@@ -94,6 +112,10 @@ export async function settingsPage(ctx) {
             h("ul.small.text-body-secondary", {}, t("slots.help").split("\n").map(line => h("li", {}, line))),
             slotRows.map(r => r.row),
             h("div.d-flex.gap-2", {}, button(t("common.save"), saveSlots, "primary"), button(t("slots.openShortcuts"), () => host.openTab("chrome://extensions/shortcuts"), "outline-secondary"))),
+        card(t("settings.groupSlots"),
+            h("ul.small.text-body-secondary", {}, t("groups.help").split("\n").map(line => h("li", {}, line))),
+            groupRows.map(r => r.row),
+            h("div.d-flex.gap-2", {}, button(t("common.save"), saveGroupSlots, "primary"), button(t("slots.openShortcuts"), () => host.openTab("chrome://extensions/shortcuts"), "outline-secondary"))),
         card(t("settings.backup"),
             h("p.small.text-body-secondary", {}, date ? t("settings.lastBackup", { date }) : t("settings.neverBackup")),
             h("div.mb-3", {}, button(t("settings.export"), async () => {

@@ -14,7 +14,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
     theme: null,
     lastBackupAt: null,
     lastUndo: null,
-    slots: Object.freeze({})
+    slots: Object.freeze({}),
+    groupSlots: Object.freeze({}),
+    view: "list",
+    panelIntent: null,
+    pendingMove: null
 });
 
 export const newId = () => globalThis.crypto.randomUUID();

@@ -16,6 +16,8 @@ for (const key of ["host_permissions", "optional_permissions", "optional_host_pe
 const commands = manifest.commands ?? {};
 const SLOTS = 8; // keep in step with SLOT_COUNT in src/js/domain/slots.js
 for (let n = 1; n <= SLOTS; n++) if (!commands[`open-slot-${n}`]) errors.push(`manifest.json: missing command open-slot-${n}`);
+for (const name of ["save-current", "search"]) if (!commands[name]) errors.push(`manifest.json: missing command ${name}`);
+for (let n = 1; n <= 8; n++) if (!commands[`open-group-${n}`]) errors.push(`manifest.json: missing command open-group-${n}`); // keep in step with GROUP_SLOT_COUNT
 if (!commands["open-panel"]) errors.push("manifest.json: missing command open-panel");
 if (Object.values(commands).filter(c => c.suggested_key).length > 4) errors.push("manifest.json: Chrome allows at most 4 commands with suggested_key");
 

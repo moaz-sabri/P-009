@@ -7,6 +7,8 @@ import { createSetsRepo } from "./repositories/sets-repo.js";
 import { runMaintenance } from "./services/maintenance.js";
 import { parseSlotCommand } from "./domain/slots.js";
 import { openSlot } from "./services/launcher.js";
+import { parseGroupCommand } from "./domain/panel-commands.js";
+import { quickSave, requestPanel } from "./services/quick.js";
 import { handleMenuClick, rebuildMenus } from "./services/menus.js";
 import { createSync } from "./services/sync.js";
 
@@ -38,6 +40,26 @@ const flashBadge = async text => {
 
 host.onCommand((command, tab) => {
     if (command === "open-panel" && tab?.windowId != null) return void host.openPanel(tab.windowId).catch(() => {});
+    const panelCommand = command === "save-current" || command === "search" || parseGroupCommand(command);
+    if (panelCommand && tab?.windowId != null) {
+        host.openPanel(tab.windowId).catch(() => {}); // first, while the key press still counts as a gesture
+        withRepos(async repos => {
+            const now = Date.now();
+            if (command === "save-current") {
+                const item = await quickSave({ tab, ...repos, now });
+                if (!item) return void (await flashBadge("?"));
+                await flashBadge("✓");
+            } else if (command === "search") {
+                await requestPanel({ settingsRepo: repos.settingsRepo, intent: { type: "search" }, now });
+            } else {
+                const setId = (await repos.settingsRepo.get()).groupSlots?.[panelCommand] ?? null;
+                await requestPanel({ settingsRepo: repos.settingsRepo, intent: { type: "group", setId }, now });
+            }
+            sync.notify();
+            await runMaintenance({ ...repos, host, now: Date.now() });
+        });
+        return;
+    }
     const n = parseSlotCommand(command);
     if (n) {
         // One shortcut, one site: open it at once. An empty slot shows "?" on the icon.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Shelf",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Save unused tabs in one click and get a few back every day.",
   "icons": {
     "192": "icons/icon-192.png",
@@ -49,6 +49,45 @@
     },
     "open-slot-8": {
       "description": "Open the saved site bound to slot 8"
+    },
+    "save-current": {
+      "suggested_key": {
+        "default": "Alt+Shift+A"
+      },
+      "description": "Save the current page now, then pick a group"
+    },
+    "search": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Open Tab Shelf and search"
+    },
+    "open-group-1": {
+      "description": "Open the side panel on group 1",
+      "suggested_key": {
+        "default": "Alt+Shift+1"
+      }
+    },
+    "open-group-2": {
+      "description": "Open the side panel on group 2"
+    },
+    "open-group-3": {
+      "description": "Open the side panel on group 3"
+    },
+    "open-group-4": {
+      "description": "Open the side panel on group 4"
+    },
+    "open-group-5": {
+      "description": "Open the side panel on group 5"
+    },
+    "open-group-6": {
+      "description": "Open the side panel on group 6"
+    },
+    "open-group-7": {
+      "description": "Open the side panel on group 7"
+    },
+    "open-group-8": {
+      "description": "Open the side panel on group 8"
     }
   },
   "side_panel": {

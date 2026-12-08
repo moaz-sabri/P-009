@@ -21,7 +21,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 const $ = sel => document.querySelector(sel);
 const btn = text => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === text);
 
-async function boot(extra = []) {
+async function boot(extra = [], init = {}) {
     document.body.replaceChildren(Object.assign(document.createElement("main"), { id: "main" }));
     const db = await openDb(new IDBFactory());
     const itemsRepo = createItemsRepo(db);
@@ -30,6 +30,9 @@ async function boot(extra = []) {
     const work = createSet("Work", NOW, false);
     await setsRepo.put(work);
     await itemsRepo.putMany([mk("https://fading.com"), mk("https://gh.com", { code: "y", touchedAt: NOW }), mk("https://later.com", { intent: "later", touchedAt: NOW - 2 * DAY }), mk("https://work.com", { setId: work.id, touchedAt: NOW }), ...extra.map(([u, o]) => mk(u, o))]);
+    const settingsRepo0 = createSettingsRepo(db);
+    const all = await itemsRepo.getAll();
+    for (const [k, v] of Object.entries(init)) await settingsRepo0.set(k, typeof v === "function" ? v(all) : v);
     const log = [];
     const state = { tab: { id: 9, url: "https://current.com/page", title: "Current", pinned: false }, tabsChanged: null };
     const host = {
@@ -153,4 +156,51 @@ test("pages of one site appear as branches under a closed site node; click focus
     branches[1].click();
     await tick();
     assert.deepEqual(log.at(-1), ["focus", 55]);
+});
+
+test("the intent list (none/later/reference) is gone from the capture area", async () => {
+    await boot();
+    assert.equal(document.querySelector(".panel-top .choices"), null);
+});
+
+test("view toggle switches the full list to an icon grid", async () => {
+    await boot();
+    assert.equal(document.querySelector(".all ul.tiles"), null);
+    [...document.querySelectorAll(".all .segment")].find(b => b.textContent === "Grid").click();
+    await tick();
+    assert.ok(document.querySelector(".all ul.tiles .tile"));
+    assert.equal(document.querySelector(".all ul.items"), null);
+});
+
+test("the grid view is used when saved, and a tile opens the site", async () => {
+    const { log } = await boot([], { view: "grid" });
+    document.querySelector(".all .tile").click();
+    await tick();
+    assert.equal(log.at(-1)[0], "open");
+});
+
+test("quick-save prompt moves the page to a chosen group and then goes away", async () => {
+    const { itemsRepo } = await boot([], { pendingMove: all => ({ id: all.find(i => i.domain === "gh.com").id, at: NOW }) });
+    const select = document.querySelector(".move-box select");
+    assert.ok(select);
+    const work = [...select.options].find(o => o.textContent === "Work");
+    for (const o of select.options) o.selected = o === work;
+    select.dispatchEvent(new window.Event("change"));
+    await tick();
+    const moved = (await itemsRepo.getAll()).find(i => i.domain === "gh.com");
+    assert.equal(moved.setId, work.value);
+    assert.equal(document.querySelector(".move-box"), null);
+});
+
+test("an expired quick-save prompt is not shown", async () => {
+    await boot([], { pendingMove: all => ({ id: all[0].id, at: NOW - 10 * 60_000 }) });
+    assert.equal(document.querySelector(".move-box"), null);
+});
+
+test("a group request opens only that group; a stale one is ignored", async () => {
+    await boot([], { panelIntent: all => ({ type: "group", setId: all.find(i => i.setId)?.setId, at: NOW }) });
+    const open = [...document.querySelectorAll(".all details")].map(d => d.hasAttribute("open"));
+    assert.deepEqual(open, [false, true]);
+    await boot([], { panelIntent: all => ({ type: "group", setId: all.find(i => i.setId)?.setId, at: NOW - 60_000 }) });
+    assert.ok([...document.querySelectorAll(".all details")].every(d => !d.hasAttribute("open")));
 });

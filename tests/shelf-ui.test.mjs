@@ -123,10 +123,10 @@ test("settings: valid durations are saved, invalid ones are refused", async () =
     assert.match(document.querySelector(".app-toast").textContent, /Invalid values/);
 });
 
-test("guide: nine sections with the shortcut", async () => {
+test("guide: ten sections with the shortcut", async () => {
     const { mount } = await boot();
     await mount(guidePage);
-    assert.equal(document.querySelectorAll("details").length, 9);
+    assert.equal(document.querySelectorAll("details").length, 10);
     assert.match(document.body.textContent, /Alt\+Shift\+S/);
 });
 
