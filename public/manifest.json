@@ -4,6 +4,7 @@
   "version": "1.2.0",
   "description": "Save unused tabs in one click and get a few back every day.",
   "icons": {
+    "128": "icons/icon-128.png",
     "192": "icons/icon-192.png",
     "512": "icons/icon-512.png"
   },
