@@ -7,6 +7,9 @@ import { openDb } from "./repositories/db.js";
 import { createItemsRepo } from "./repositories/items-repo.js";
 import { createSettingsRepo } from "./repositories/settings-repo.js";
 import { createSetsRepo } from "./repositories/sets-repo.js";
+import { createAccountRepo } from "./repositories/account-repo.js";
+import { createAccountService } from "./services/account.js";
+import { createCloudSession } from "./services/cloud-session.js";
 import { createSync } from "./services/sync.js";
 import { theme } from "./theme.js";
 import { guidePage } from "./ui/guide-page.js";
@@ -32,8 +35,14 @@ const db = await openDb();
 addEventListener("pagehide", () => db.close());
 const sync = createSync();
 const leave = [];
+const host = createHost();
+let cloud;
+const changed = () => cloud?.schedule();
+const itemsRepo = createItemsRepo(db, changed);
+const setsRepo = createSetsRepo(db, changed);
+cloud = createCloudSession({ db, account: createAccountService({ repo: createAccountRepo(db), host }), itemsRepo, setsRepo, notify: () => sync.notify() });
 const ctx = {
-    itemsRepo: createItemsRepo(db), setsRepo: createSetsRepo(db), settingsRepo: createSettingsRepo(db), host: createHost(), sync,
+    itemsRepo, setsRepo, settingsRepo: createSettingsRepo(db), host, sync, cloud,
     now: Date.now, rerender: () => render(), onLeave: fn => leave.push(fn)
 };
 
@@ -51,3 +60,6 @@ document.getElementById("theme-toggle").addEventListener("click", () => theme.to
 addEventListener("hashchange", render);
 sync.onChange(render);
 await render();
+addEventListener("online", () => cloud.run());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cloud.run(); });
+cloud.init().then(render);

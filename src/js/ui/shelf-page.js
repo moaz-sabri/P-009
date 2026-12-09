@@ -2,14 +2,14 @@
 import { DAY, touch, trash } from "../domain/lifecycle.js";
 import { createSet } from "../domain/schema.js";
 import { searchItems } from "../domain/search.js";
-import { action, button, card, empty, row, toast } from "../foundation/ui/components.js";
+import { action, button, card, empty, row, segmented, toast } from "../foundation/ui/components.js";
 import { h } from "../foundation/ui/dom.js";
 import { t } from "../i18n.js";
 import { exportAll } from "../services/backup.js";
 import { pathLabel } from "../domain/site-groups.js";
 import { siteList } from "./site-list.js";
 import { openItem } from "../services/launcher.js";
-import { confirmButton, favicon, offerUndo, setSelect, sortedSets, stageText } from "./common.js";
+import { confirmButton, favicon, offerUndo, setSelect, sortedSets, stageText, tile } from "./common.js";
 import { download } from "./download.js";
 
 const BACKUP_EVERY = 30 * DAY;
@@ -46,6 +46,8 @@ export async function shelfPage(ctx) {
         return view.q.trim() ? searchItems(view.q, list, Infinity) : list.sort((a, b) => b.touchedAt - a.touchedAt);
     }
 
+    const openIt = item => openItem({ item, itemsRepo, host, now: now() }).then(() => { sync.notify(); return reload(); });
+
     function itemRow(item, branch = false) {
         const meta = [branch ? pathLabel(item.url) : item.domain, stageText(item, now(), settings), item.code && `⌨ ${item.code}`].filter(Boolean).join(" · ");
         const li = row({
@@ -58,8 +60,7 @@ export async function shelfPage(ctx) {
             ]
         });
         li.addEventListener("click", e => {
-            if (e.target.closest("button,select")) return;
-            openItem({ item, itemsRepo, host, now: now() }).then(() => { sync.notify(); return reload(); });
+            if (!e.target.closest("button,select")) openIt(item);
         });
         return li;
     }
@@ -103,7 +104,7 @@ export async function shelfPage(ctx) {
         const blocks = groups.filter(([set, list]) => list.length || (set && view.filter === set.id)).map(([set, list]) => {
             const key = set?.id ?? "none";
             const group = h("details.doc", { open: searching || view.open.has(key) }, groupSummary(set, list.length),
-                list.length ? siteList({ items: list, openSet: view.open, scope: key, rowFor: itemRow, forceOpen: searching }) : empty(t("shelf.noMatch")));
+                list.length ? siteList({ items: list, openSet: view.open, scope: key, rowFor: itemRow, forceOpen: searching, grid: settings.view === "grid", tileFor: i => tile(i, openIt) }) : empty(t("shelf.noMatch")));
             group.addEventListener("toggle", () => {
                 if (searching) return;
                 if (group.hasAttribute("open")) view.open.add(key); else view.open.delete(key);
@@ -142,7 +143,15 @@ export async function shelfPage(ctx) {
             newSet.replaceWith(field);
             field.focus?.();
         }, "outline-primary");
-        toolbar.replaceChildren(search, filter, newSet);
+        const viewToggle = segmented([["list", t("view.list")], ["grid", t("view.grid")]], settings.view, async v => {
+            settings.view = v;
+            await settingsRepo.set("view", v);
+            sync.notify();
+            renderToolbar();
+            renderList();
+        });
+        viewToggle.classList.remove("mb-3");
+        toolbar.replaceChildren(search, filter, viewToggle, newSet);
     }
 
     await fetchAll();

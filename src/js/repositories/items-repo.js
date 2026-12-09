@@ -1,9 +1,10 @@
 import { STORES } from "../domain/schema.js";
-import { call } from "./db.js";
+import { call, callTracked } from "./db.js";
 
 const S = STORES.items;
 
-export function createItemsRepo(db) {
+/** onChange: told after a write, so the account sync can run soon (see foundation/sync.js). */
+export function createItemsRepo(db, onChange) {
     return {
         get: async id => (await call(db, S, "readonly", s => s.get(id))) ?? null,
         getAll: () => call(db, S, "readonly", s => s.getAll()),
@@ -12,9 +13,9 @@ export function createItemsRepo(db) {
             const list = await call(db, S, "readonly", s => s.index("normalizedUrl").getAll(normalizedUrl));
             return list.find(i => i.state !== "trashed") ?? list[0] ?? null;
         },
-        put: item => call(db, S, "readwrite", s => { s.put(item); }),
-        putMany: items => call(db, S, "readwrite", s => { items.forEach(i => s.put(i)); }),
-        remove: id => call(db, S, "readwrite", s => { s.delete(id); }),
-        removeMany: ids => call(db, S, "readwrite", s => { ids.forEach(id => s.delete(id)); })
+        put: item => callTracked(db, S, s => { s.put(item); return [item.id]; }, onChange),
+        putMany: items => callTracked(db, S, s => { items.forEach(i => s.put(i)); return items.map(i => i.id); }, onChange),
+        remove: id => callTracked(db, S, s => { s.delete(id); return [id]; }, onChange),
+        removeMany: ids => callTracked(db, S, s => { ids.forEach(id => s.delete(id)); return ids; }, onChange)
     };
 }

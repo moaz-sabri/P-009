@@ -4,9 +4,10 @@ import { h } from "../foundation/ui/dom.js";
 import { favicon } from "./common.js";
 
 /**
- * @param {{items:object[], openSet:Set<string>, scope:string, rowFor:(item:object, branch:boolean)=>HTMLElement, forceOpen?:boolean}} o
+ * @param {{items:object[], openSet:Set<string>, scope:string, rowFor:(item:object, branch:boolean)=>HTMLElement, forceOpen?:boolean, grid?:boolean, tileFor?:(item:object)=>HTMLElement}} o
  */
-export function siteList({ items, openSet, scope, rowFor, forceOpen = false }) {
+export function siteList({ items, openSet, scope, rowFor, forceOpen = false, grid = false, tileFor }) {
+    if (grid && tileFor) return h("ul.tiles.mb-2", {}, groupBySite(items).flatMap(g => g.items).map(tileFor));
     const ul = h("ul.items.mb-2");
     for (const { domain, items: pages } of groupBySite(items)) {
         if (pages.length === 1) { ul.append(rowFor(pages[0], false)); continue; }

@@ -12,12 +12,13 @@ import { captureTabs, undoCapture } from "../services/capture.js";
 import { pathLabel } from "../domain/site-groups.js";
 import { siteList } from "./site-list.js";
 import { assignCode, openItem } from "../services/launcher.js";
-import { UNDO_MS, favicon, offerUndo, setSelect, sortedSets, stageText } from "./common.js";
+import { UNDO_MS, favicon, offerUndo, setSelect, sortedSets, stageText, tile } from "./common.js";
+import { INTENT_MS, MOVE_MS, isFresh } from "../domain/panel-commands.js";
 
 const NEW_SET = "__new__";
 
 export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync, now = Date.now, close = () => {} }) {
-    const state = { open: new Set(), intent: "", setId: "", creatingSet: false, query: "", items: [], sets: [], settings: null, tab: null };
+    const state = { open: new Set(), setId: "", creatingSet: false, query: "", items: [], sets: [], settings: null, tab: null };
     const deps = () => ({ itemsRepo, setsRepo, host });
 
     const input = h("input.form-control.mb-2", {
@@ -29,8 +30,9 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
     const results = h("ul.items.mb-3");
     const todayBox = h("div.today.mb-4");
     const allBox = h("div.all");
+    const moveBox = h("div.mb-3");
     root.replaceChildren(
-        h("div.panel-top", {}, input, assignBox, captureBox),
+        h("div.panel-top", {}, moveBox, input, assignBox, captureBox),
         h("div.panel-body", {}, results, todayBox, allBox));
 
     const safe = fn => async (...args) => {
@@ -73,7 +75,7 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
     async function capture(all) {
         const windowTabs = await host.windowTabs();
         const r = await captureTabs({
-            ...deps(), tabs: all ? windowTabs : [state.tab], intent: state.intent || null, setId: state.setId || null,
+            ...deps(), tabs: all ? windowTabs : [state.tab], intent: null, setId: state.setId || null,
             now: now(), windowTabCount: windowTabs.length
         });
         if (!r.ok) return void toast(t("popup.failed"), { error: true });
@@ -130,7 +132,6 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
         const canSave = isSavable(state.tab?.url ?? "");
         const shelfUrl = page => () => { host.openTab(host.extensionUrl(`index.html${page}`)); close(); };
         captureBox.replaceChildren(
-            segmented([["", t("intent.none")], ["later", t("intent.later")], ["ref", t("intent.ref")]], state.intent, v => { state.intent = v; renderCapture(); }),
             h("div.mb-2", {}, setControl()),
             h("div.d-flex.gap-2", {},
                 button(t("popup.save"), safe(() => capture(false)), "primary", { disabled: !canSave }),
@@ -155,19 +156,60 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
         const live = state.items.filter(i => i.state !== "trashed").sort((a, b) => b.touchedAt - a.touchedAt);
         const groups = [[null, live.filter(i => !ids.has(i.setId))], ...sortedSets(state.sets).map(s => [s, live.filter(i => i.setId === s.id)])].filter(([, list]) => list.length);
         allBox.replaceChildren(
-            h("h2.h6.text-body-secondary.mb-2", {}, `${t("panel.all")} · ${live.length}`),
+            h("div.d-flex.align-items-center.justify-content-between.mb-2", {},
+                h("h2.h6.text-body-secondary.mb-0", {}, `${t("panel.all")} · ${live.length}`),
+                segmented([["list", t("view.list")], ["grid", t("view.grid")]], state.settings.view, safe(async v => {
+                    state.settings.view = v;
+                    await settingsRepo.set("view", v);
+                    sync.notify();
+                    renderAll();
+                }))),
             ...(live.length
                 ? groups.map(([set, list]) => {
                     const key = set?.id ?? "none";
-                    const group = h("details.doc", { open: state.open.has(key) },
+                    const group = h("details.doc", { open: state.open.has(key), "data-key": key },
                         h("summary", {}, set ? set.name : t("set.none"), h("span.badge.badge-line", {}, String(list.length))),
-                        siteList({ items: list, openSet: state.open, scope: key, rowFor: (i, branch) => itemRow(i, { ...(branch ? { subtitle: `${pathLabel(i.url)} · ${stageText(i, now(), state.settings)}` } : {}), actions: action("×", t("common.trash"), safe(() => done(i)), "outline-secondary") }) }));
+                        siteList({ items: list, openSet: state.open, scope: key, grid: state.settings.view === "grid", tileFor: i => tile(i, safe(open)), rowFor: (i, branch) => itemRow(i, { ...(branch ? { subtitle: `${pathLabel(i.url)} · ${stageText(i, now(), state.settings)}` } : {}), actions: action("×", t("common.trash"), safe(() => done(i)), "outline-secondary") }) }));
                     group.addEventListener("toggle", () => { // a closed group stays closed when the list is redrawn
                         if (group.hasAttribute("open")) state.open.add(key); else state.open.delete(key);
                     });
                     return group;
                 })
                 : [empty(t("shelf.empty.title"))]));
+    }
+
+    /** After the "save now" shortcut: offer a group. Ignoring or closing it leaves the page unclassified. */
+    function renderMove() {
+        const pending = state.settings.pendingMove;
+        const item = isFresh(pending, now(), MOVE_MS) ? state.items.find(i => i.id === pending.id) : null;
+        if (!item) return void moveBox.replaceChildren();
+        const finish = async () => { await settingsRepo.set("pendingMove", null); moveBox.replaceChildren(); };
+        moveBox.replaceChildren(h("div.move-box", {},
+            h("div.small.mb-1", {}, `✓ ${t("move.saved", { title: item.title })}`),
+            h("div.d-flex.gap-2", {},
+                h("div.flex-grow-1", {}, setSelect(state.sets, item.setId ?? "", safe(async v => {
+                    await itemsRepo.put({ ...item, setId: v || null });
+                    sync.notify();
+                    await finish();
+                    toast(t("move.done"));
+                    await load();
+                }))),
+                button("×", finish, "outline-secondary", { "aria-label": t("move.dismiss") }))));
+    }
+
+    /** Requests from the search / group shortcuts, consumed once. */
+    async function applyIntents() {
+        const req = state.settings.panelIntent;
+        if (!req) return;
+        await settingsRepo.set("panelIntent", null);
+        if (!isFresh(req, now(), INTENT_MS)) return;
+        if (req.type === "search") { input.focus?.(); input.select?.(); return; }
+        const key = state.sets.some(s => s.id === req.setId) ? req.setId : "none";
+        state.open = new Set([key]);
+        input.value = state.query = "";
+        renderResults();
+        renderAll();
+        allBox.querySelector(`[data-key="${key}"]`)?.scrollIntoView?.({ block: "start" });
     }
 
     async function load() {
@@ -177,6 +219,8 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
         renderCapture();
         renderToday();
         renderAll();
+        renderMove();
+        await applyIntents();
     }
 
     input.addEventListener("input", () => { state.query = input.value; renderResults(); });

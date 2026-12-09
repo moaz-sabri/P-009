@@ -5,6 +5,9 @@ import { openDb } from "./repositories/db.js";
 import { createItemsRepo } from "./repositories/items-repo.js";
 import { createSettingsRepo } from "./repositories/settings-repo.js";
 import { createSetsRepo } from "./repositories/sets-repo.js";
+import { createAccountRepo } from "./repositories/account-repo.js";
+import { createAccountService } from "./services/account.js";
+import { createCloudSession } from "./services/cloud-session.js";
 import { createSync } from "./services/sync.js";
 import { theme } from "./theme.js";
 import { mountPanel } from "./ui/panel-view.js";
@@ -15,11 +18,12 @@ theme.apply();
 
 const db = await openDb();
 addEventListener("pagehide", () => db.close());
-await mountPanel({
-    root: document.getElementById("main"),
-    itemsRepo: createItemsRepo(db),
-    setsRepo: createSetsRepo(db),
-    settingsRepo: createSettingsRepo(db),
-    host: createHost(),
-    sync: createSync()
-});
+const host = createHost();
+const sync = createSync();
+let cloud;
+const changed = () => cloud?.schedule();
+const itemsRepo = createItemsRepo(db, changed);
+const setsRepo = createSetsRepo(db, changed);
+cloud = createCloudSession({ db, account: createAccountService({ repo: createAccountRepo(db), host }), itemsRepo, setsRepo, notify: () => sync.notify() });
+await mountPanel({ root: document.getElementById("main"), itemsRepo, setsRepo, settingsRepo: createSettingsRepo(db), host, sync });
+cloud.init();   // the panel does not wait for the account

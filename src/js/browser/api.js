@@ -36,6 +36,13 @@ export function createHost(api = globalThis.browser ?? globalThis.chrome) {
             return Object.fromEntries(all.map(c => [c.name, c.shortcut || ""]));
         },
         onCommand: fn => api.commands.onCommand.addListener(fn),
+        // Sign-in window (optional permission "identity", asked for only when the user presses Sign in).
+        async ensureIdentity() {
+            const want = { permissions: ["identity"] };
+            return (await api.permissions.contains(want)) || api.permissions.request(want);
+        },
+        redirectUrl: () => api.identity.getRedirectURL("auth"),
+        authFlow: url => api.identity.launchWebAuthFlow({ url, interactive: true }),
         onInstalled: fn => api.runtime.onInstalled.addListener(fn),
         onStartup: fn => api.runtime.onStartup.addListener(fn)
     };

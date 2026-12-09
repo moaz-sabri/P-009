@@ -1,30 +1,21 @@
-<!-- Managed by Foundation — identical in every frontend project. -->
+<!-- Managed by Foundation — identical in every full-stack project. -->
 # النشر — Tab Shelf
 
-التطبيق بعد البناء ملفات ثابتة: لا قاعدة بيانات ولا خادم تطبيقات.
-
-## محلياً
+## Docker (التطوير)
 ```bash
-npm install
-npm run dev            # بناء + مراقبة + http://127.0.0.1:8009
+cp .env.example .env
+docker compose up -d       # http://127.0.0.1:8009 · phpMyAdmin http://127.0.0.1:9009
+docker compose logs -f app-009
+docker compose exec app-009 composer test
+docker compose down        # docker compose down -v يحذف القاعدة
 ```
+الخدمات: `app-009` (PHP-FPM، يشغّل `composer install` و`migrate` عند البدء)، `web-009` (nginx)، `mysql-009`، `phpmyadmin-009`، `node-009` (بناء ومراقبة الأصول).
 
-## Docker
+## استضافة PHP (الإنتاج)
 ```bash
-docker compose up -d               # node-009 يبني ويراقب، web-009 (nginx) يقدّم dist/
-docker compose logs -f
-docker compose down
+composer install --no-dev -o     # أو داخل حاوية app-009
+npm ci && npm run package        # ← release/tab-shelf-<الوقت>.zip
 ```
+ارفع الزيب وفكّه، ثم اتبع `DEPLOY.txt` الموجود داخله (فيه أيضاً `deploy/nginx.conf`).
 
-## استضافة ثابتة
-للرفع كملف واحد: `npm run package` ← `release/tab-shelf-<الوقت>.zip` (محتويات `dist/`).
-
-```bash
-npm ci && npm run check && npm test && npm run build
-```
-ارفع محتويات `dist/` إلى أي استضافة ثابتة (nginx، Apache، GitHub Pages، Cloudflare Pages)، ويعمل داخل مجلد فرعي.
-
-- **التجربة على الموبايل** (كاميرا، تثبيت) تحتاج HTTPS: `npm run dev` ثم نفق، مثل `cloudflared tunnel --url http://127.0.0.1:8009 --http-host-header 127.0.0.1`.
-- **HTTPS** إلزامي للتثبيت والعمل دون إنترنت (خارج localhost).
-- `sw.js` و`index.html` و`manifest.webmanifest` بدون تخزين طويل؛ ملفات `assets/` تحمل `?v=` وتُخزَّن سنة.
-- إعداد nginx الجاهز مع ترويسات الأمان و CSP: `docker/nginx/default.conf`.
+**HTTPS** إلزامي للكوكيز الآمنة والتثبيت والعمل دون إنترنت.

@@ -1,0 +1,8 @@
+{% extends 'layouts/base.twig' %}
+{# The web side of Tab Shelf is only its sync server: the extension does everything else. #}
+{% block body %}
+  <main class="container py-5" style="max-width: 40rem">
+    <h1>{{ t('app.title') }}</h1>
+    <p>{{ t('web.about') }}</p>
+  </main>
+{% endblock %}

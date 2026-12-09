@@ -17,6 +17,13 @@ export const favicon = item => item.favicon
     ? h("img.fav", { src: item.favicon, alt: "", onerror: e => e.target.remove() })
     : (item.domain?.[0] ?? "•").toUpperCase();
 
+/** Grid cell: a large icon, the domain below; the title is the tooltip. */
+export function tile(item, onOpen, label = item.domain) {
+    const li = h("li.tile-cell", {}, h("button.tile", { type: "button", title: `${item.title}\n${item.url}`, "aria-label": item.title }, h("span.tile-icon", {}, favicon(item)), h("span.tile-label", {}, label)));
+    li.firstChild.addEventListener("click", () => onOpen(item));
+    return li;
+}
+
 /** A toast with an Undo button that goes away after `remaining` ms. */
 export function offerUndo(message, undoFn, remaining = UNDO_MS) {
     const el = toast(message, { action: [t("popup.undo"), undoFn] });

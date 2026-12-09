@@ -11,6 +11,7 @@ export async function guidePage() {
         [t("guide.today.t"), t("guide.today.b")],
         [t("guide.triage.t"), t("guide.triage.b")],
         [t("guide.launcher.t"), t("guide.launcher.b", { key: SHORTCUT })],
+        [t("guide.keys.t"), t("guide.keys.b")],
         [t("guide.slots.t"), t("guide.slots.b")],
         [t("guide.life.t"), t("guide.life.b")],
         [t("guide.backup.t"), t("guide.backup.b")]
