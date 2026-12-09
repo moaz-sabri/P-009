@@ -12,7 +12,7 @@ const AUTH_ERRORS = ["state", "failed", "unavailable", "expired", "denied"];
  */
 export function createCloudSession({ db, account, itemsRepo, setsRepo, notify = () => {}, delay = 3000 }) {
     const cloud = createCloudSync({ store: syncStorage(db), api: account.api, stores: SYNCED, clean: cleanRecord, prepare: prepareRecord });
-    const state = { enabled: false, user: null, offline: false, pending: 0, lastSync: 0, server: "", notice: null };
+    const state = { detail: "", enabled: false, user: null, offline: false, pending: 0, lastSync: 0, server: "", notice: null };
     const listeners = new Set();
     let timer = 0;
     const redraw = () => listeners.forEach(fn => fn(state));
@@ -74,9 +74,10 @@ export function createCloudSession({ db, account, itemsRepo, setsRepo, notify = 
 
     async function start(result) {
         try {
-            Object.assign(state, await account.status(), { offline: false });
-        } catch {
-            state.offline = Boolean((await cloud.meta()).owner);
+            Object.assign(state, await account.status(), { offline: false, detail: "" });
+        } catch (e) {
+            state.offline = true;
+            state.detail = e.status ? `${e.status} ${e.code}` : "network";
             return refresh();
         }
         if (state.user) {

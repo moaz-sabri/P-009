@@ -142,6 +142,8 @@
   "upload.write": "The image could not be saved.",
   "account": "Account and sync",
   "account.title": "Account",
+  "account.unreachable": "Cannot reach the sign-in server",
+  "account.retry": "Retry",
   "account.hint": "Optional. Tab Shelf works fully without an account. Sign in through TAM to share your saved sites and groups between browsers and devices; only sites and groups are shared (not settings or shortcuts), and the ones on this browser are added to your account.",
   "account.login": "Sign in with TAM",
   "account.logout": "Sign out",

@@ -14,7 +14,7 @@ export function accountCard(session) {
         const body = [];
         if (!state.user) {
             body.push(line(t("account.hint")));
-            if (state.offline) body.push(line(t("account.offline")));
+            if (state.offline) body.push(line(`${t("account.unreachable")} (${state.detail || "…"})`), h("div.mb-3", {}, button(t("account.retry"), () => session.init(), "outline-primary")));
             else if (!state.enabled) body.push(line(t("account.error.unavailable")));
             else body.push(h("div.mb-3", {}, button(t("account.login"), () => session.login(), "primary")));
         } else {

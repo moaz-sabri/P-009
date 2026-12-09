@@ -54,13 +54,12 @@ export function createAccountService({ repo, host, fetchFn = (...a) => fetch(...
             try {
                 return await api("/api/auth/me");
             } catch (e) {
-                if (e.status === 0) throw e;
                 if (e.status === 401) {
                     const a = await load();
                     await repo.set({ ...a, token: null, user: null });
                     return { enabled: true, user: null, limits: null };   // the session ended: stay local
                 }
-                return { enabled: false, user: null, limits: null };       // no sign-in on that server
+                throw e;   // the server answered with an error (wrong address? not this app?): the card says so
             }
         },
         async setServer(value) {
