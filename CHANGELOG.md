@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Account sign-in and sync come from the Foundation `tam-sync` module (Standard 2.4.0): `services/cloud.js` is gone; synced stores and extension sign-in are set in `app/Config/sync.php`.
 
 ## [1.2.0] - 2026-12-08
 ### Added

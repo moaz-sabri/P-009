@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
+// Managed by Foundation (kit/modules/tam-sync) — do not edit in the project.
 
 namespace App\Services;
 
-use App\Core\{Cache, HttpException, Lang, Logger, Request};
+use App\Core\{Cache, Config, HttpException, Lang, Logger, Request};
 use App\Repositories\UserRepository;
 use TamConnect\{TamClient, TamException};
 
@@ -12,9 +13,9 @@ use TamConnect\{TamClient, TamException};
  * TAM owns accounts, passwords and plans; this project keeps the TAM id, name, plan key and refresh token.
  *
  * The local session is a signed token (HS256 with APP_KEY). The web page keeps it for 1 day in the httponly cookie
- * p009_auth (writes also need X-CSRF-Token = cookie p009_csrf). The browser extension signs in through
- * chrome.identity.launchWebAuthFlow: it gets the token back in the redirect fragment (30 days) and sends it as
- * "Authorization: Bearer". Every TAM_CHECK seconds the TAM session is renewed: TAM rejects it → the local
+ * p009_auth (writes also need X-CSRF-Token = cookie p009_csrf). A browser extension (app/Config/sync.php
+ * 'extension' => true) signs in through chrome.identity.launchWebAuthFlow: it gets the token back in the redirect
+ * fragment (30 days) and sends it as "Authorization: Bearer". Every TAM_CHECK seconds the TAM session is renewed: TAM rejects it → the local
  * session ends; TAM unreachable → keep working.
  */
 final class AuthService
@@ -57,7 +58,7 @@ final class AuthService
      */
     public static function extensionRedirect(?string $url): ?string
     {
-        $ok = $url !== null && strlen($url) <= 200
+        $ok = $url !== null && strlen($url) <= 200 && Config::get('sync.extension', false) === true
             && preg_match('#^https://[a-z0-9]{20,64}\.(chromiumapp\.org|extensions\.allizom\.org)(/[A-Za-z0-9._~/-]*)?$#', $url) === 1;
         return $ok ? $url : null;
     }

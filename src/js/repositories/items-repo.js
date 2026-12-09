@@ -3,7 +3,7 @@ import { call, callTracked } from "./db.js";
 
 const S = STORES.items;
 
-/** onChange: told after a write, so the account sync can run soon (see services/cloud.js). */
+/** onChange: told after a write, so the account sync can run soon (see foundation/sync.js). */
 export function createItemsRepo(db, onChange) {
     return {
         get: async id => (await call(db, S, "readonly", s => s.get(id))) ?? null,

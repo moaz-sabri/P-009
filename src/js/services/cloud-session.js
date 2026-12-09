@@ -2,7 +2,7 @@
 // The extension works the same without it; every failure here leaves the local data as it is.
 import { SYNCED, cleanRecord, planDedupe, prepareRecord } from "../domain/cloud-records.js";
 import { syncStorage } from "../repositories/db.js";
-import { createCloudSync } from "./cloud.js";
+import { createSync } from "../foundation/sync.js";
 
 const AUTH_ERRORS = ["state", "failed", "unavailable", "expired", "denied"];
 
@@ -11,7 +11,7 @@ const AUTH_ERRORS = ["state", "failed", "unavailable", "expired", "denied"];
  * itemsRepo/setsRepo are the tracked repositories (their writes are noted for the account).
  */
 export function createCloudSession({ db, account, itemsRepo, setsRepo, notify = () => {}, delay = 3000 }) {
-    const cloud = createCloudSync({ store: syncStorage(db), api: account.api, stores: SYNCED, clean: cleanRecord, prepare: prepareRecord });
+    const cloud = createSync({ store: syncStorage(db), api: account.api, stores: SYNCED, clean: cleanRecord, prepare: prepareRecord, lock: "p009-cloud-sync" });
     const state = { detail: "", enabled: false, user: null, offline: false, pending: 0, lastSync: 0, server: "", notice: null };
     const listeners = new Set();
     let timer = 0;

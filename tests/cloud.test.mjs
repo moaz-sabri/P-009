@@ -10,7 +10,7 @@ import { createAccountRepo } from "../src/js/repositories/account-repo.js";
 import { createItemsRepo } from "../src/js/repositories/items-repo.js";
 import { createSetsRepo } from "../src/js/repositories/sets-repo.js";
 import { createAccountService, normalizeServer, parseAuthResult } from "../src/js/services/account.js";
-import { createCloudSync } from "../src/js/services/cloud.js";
+import { createSync } from "../src/js/foundation/sync.js";
 import { createCloudSession } from "../src/js/services/cloud-session.js";
 
 const NOW = 1_800_000_000_000;
@@ -39,7 +39,7 @@ async function device(api) {
     const store = syncStorage(db);
     const itemsRepo = createItemsRepo(db);
     const setsRepo = createSetsRepo(db);
-    return { db, store, itemsRepo, setsRepo, cloud: createCloudSync({ store, api, stores: SYNCED, clean: cleanRecord, prepare: prepareRecord }) };
+    return { db, store, itemsRepo, setsRepo, cloud: createSync({ store, api, stores: SYNCED, clean: cleanRecord, prepare: prepareRecord }) };
 }
 
 test("a write notes itself in the outbox, in the same transaction", async () => {

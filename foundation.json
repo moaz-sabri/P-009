@@ -1,5 +1,5 @@
 {
-  "standard": "2.3.0",
+  "standard": "2.4.0",
   "id": "009",
   "name": "tab-shelf",
   "title": "Tab Shelf",
@@ -53,5 +53,8 @@
   },
   "gitignore": [
     "/private/"
+  ],
+  "modules": [
+    "tam-sync"
   ]
 }

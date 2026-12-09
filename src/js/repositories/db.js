@@ -59,7 +59,7 @@ export function callTracked(db, storeName, fn, onChange = () => {}) {
     });
 }
 
-/** The raw storage for services/cloud.js: changes from the account are applied without being noted as local edits. */
+/** The raw storage for foundation/sync.js: changes from the account are applied without being noted as local edits. */
 export function syncStorage(db) {
     return {
         all: store => call(db, store, "readonly", s => s.getAll()),

@@ -20,7 +20,7 @@
 ## الحساب والمزامنة (اختياري)
 - يعمل كل شيء بلا حساب. الدخول عبر TAM (`/auth/login?redirect=` ← `launchWebAuthFlow` ← `#token=`)، والتوكن Bearer يُحفظ في مخزن `account`.
 - يُشارك **المواقع والمجموعات فقط** (`items`, `sets`). الإعدادات والاختصارات والتراجع تبقى في المتصفح.
-- كل كتابة تُسجَّل في `outbox` داخل المعاملة نفسها (`db.js: callTracked`)؛ `services/cloud.js` يدفع ويسحب، والأحدث تعديلاً يفوز (`at`).
+- كل كتابة تُسجَّل في `outbox` داخل المعاملة نفسها (`db.js: callTracked`)؛ `foundation/sync.js` (وحدة Foundation `tam-sync`، مع `prepare` وقفل `p009-cloud-sync`) يدفع ويسحب، والأحدث تعديلاً يفوز (`at`). الخادم من الوحدة نفسها؛ ملك المشروع: `app/Config/sync.php` (`items`/`sets` و`extension: true`) و`PlanLimits` و`services/account.js` (دخول الإضافة).
 - أول دخول: كل ما هو محلي يُرسَل بصيغة «تعبئة فقط» (`CLAIM_AT`) فلا يكتب فوق الحساب. حساب مختلف على المتصفح نفسه يمسح بيانات القديم.
 - التكرار بين المتصفحات: `domain/cloud-records.js: planDedupe` (تطبّقه كل الأجهزة بالنتيجة نفسها): مجموعات بالاسم نفسه ← الأقدم، مواقع بالرابط نفسه ← الأحدث استعمالاً، رمز اختصار مكرر ← الأحدث يحتفظ به.
 - الخادم: `app/` (Slim) بقاعدته الخاصة: `users` + `records`؛ `POST /api/sync` و`GET /api/auth/me`؛ CORS لأصول الإضافات فقط (`app/Middleware/Cors.php`). حدود الخطة في `PlanLimits`.

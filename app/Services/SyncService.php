@@ -1,23 +1,26 @@
 <?php
 declare(strict_types=1);
+// Managed by Foundation (kit/modules/tam-sync) — do not edit in the project.
 
 namespace App\Services;
 
-use App\Core\{Database, HttpException, Lang};
+use App\Core\{Config, Database, HttpException, Lang};
 use App\Repositories\{RecordRepository, UserRepository};
 
 /**
  * Device ⇄ account sync. The client pushes its changed records and pulls every change after its cursor.
  * A change = {store, id, data (the record, or null = deleted), at (ms of the edit)}.
- * id = the record's key (the item / set id).
  * The latest edit wins; an older edit is not stored and the client gets the server copy back.
  * Creating records past the plan limit is refused per record (they stay on the device).
+ *
+ * The project describes its stores in app/Config/sync.php:
+ *   'stores' => [store => largest record in bytes]
+ *   'ids'    => [store => rule] how a record names its id (default: data.id === id):
+ *               'composite' = composite key, the record may have no id field (the client joins it with ":");
+ *               [field, …] = the id is those fields joined with ":" ("," inside a value becomes ".").
  */
 final class SyncService
 {
-    // The client's synced stores (domain/cloud-records.js SYNCED), with the largest record each may hold in bytes.
-    // items = saved sites · sets = groups. Settings, shortcuts and undo state stay on the device.
-    public const STORES = ['items' => 65536, 'sets' => 4096];
     public const MAX_BATCH = 500;
     public const PAGE = 500;
     private const MAX_TS = 8640000000000000;
@@ -33,9 +36,29 @@ final class SyncService
         return is_string($id) && preg_match('/^[A-Za-z0-9_.:\-]{1,100}$/', $id) === 1;
     }
 
-    /** The record must be the one its id names. */
-    private static function idMatches(string $id, array $data): bool
+    /** @return array<string,int> store => largest record in bytes */
+    public static function stores(): array
     {
+        return (array) Config::get('sync.stores', []);
+    }
+
+    /** The record must be the one its id names (see app/Config/sync.php 'ids'). */
+    public static function idMatches(string $store, string $id, array $data): bool
+    {
+        $rule = Config::get('sync.ids.' . $store, 'id');
+        if ($rule === 'composite') {
+            return !array_key_exists('id', $data) || $data['id'] === $id;
+        }
+        if (is_array($rule)) {
+            $parts = [];
+            foreach ($rule as $field) {
+                if (!is_string($data[$field] ?? null)) {
+                    return false;
+                }
+                $parts[] = str_replace(',', '.', $data[$field]);
+            }
+            return $id === implode(':', $parts);
+        }
         return ($data['id'] ?? null) === $id;
     }
 
@@ -45,13 +68,14 @@ final class SyncService
         if (!is_array($changes) || !array_is_list($changes) || count($changes) > self::MAX_BATCH) {
             throw new HttpException('invalid_input', 422, Lang::t('sync.invalid'));
         }
+        $stores = self::stores();
         $out = [];
         foreach ($changes as $c) {
             $data = is_array($c) ? ($c['data'] ?? null) : false;
             $json = is_array($data) ? (string) json_encode($data, JSON_UNESCAPED_UNICODE) : null;
-            $ok = is_array($c) && array_key_exists($c['store'] ?? null, self::STORES) && self::isValidId($c['id'] ?? null)
+            $ok = is_array($c) && is_string($c['store'] ?? null) && isset($stores[$c['store']]) && self::isValidId($c['id'] ?? null)
                 && is_int($c['at'] ?? null) && $c['at'] >= 0 && $c['at'] <= self::MAX_TS
-                && ($data === null || (is_array($data) && self::idMatches($c['id'], $data) && strlen((string) $json) <= self::STORES[$c['store']]));
+                && ($data === null || (is_array($data) && self::idMatches($c['store'], $c['id'], $data) && strlen((string) $json) <= $stores[$c['store']]));
             if (!$ok) {
                 throw new HttpException('invalid_input', 422, Lang::t('sync.invalid'));
             }
