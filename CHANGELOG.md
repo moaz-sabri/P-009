@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- `npm run package` also writes the store package `release/tab-shelf-extension-<version>.zip` (Foundation 2.4.0).
 ### Changed
 - Account sign-in and sync come from the Foundation `tam-sync` module (Standard 2.4.0): `services/cloud.js` is gone; synced stores and extension sign-in are set in `app/Config/sync.php`.
 
