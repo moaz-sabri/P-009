@@ -236,7 +236,7 @@ export function mountPanel({ root, itemsRepo, setsRepo, settingsRepo, host, sync
     let pending = null;
     host.onTabsChanged(() => { // the panel stays open while you switch tabs
         clearTimeout(pending);
-        pending = setTimeout(() => load().catch(() => {}), 150);
+        pending = setTimeout(() => load().catch((error) => console.warn("[panel] reload after tab change failed", error)), 150);
         pending?.unref?.();
     });
 

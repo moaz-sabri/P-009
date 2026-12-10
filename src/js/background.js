@@ -47,10 +47,10 @@ const flashBadge = async text => {
 };
 
 host.onCommand((command, tab) => {
-    if (command === "open-panel" && tab?.windowId != null) return void host.openPanel(tab.windowId).catch(() => {});
+    if (command === "open-panel" && tab?.windowId != null) return void host.openPanel(tab.windowId).catch((error) => console.warn("[panel] cannot open", error));
     const panelCommand = command === "save-current" || command === "search" || parseGroupCommand(command);
     if (panelCommand && tab?.windowId != null) {
-        host.openPanel(tab.windowId).catch(() => {}); // first, while the key press still counts as a gesture
+        host.openPanel(tab.windowId).catch((error) => console.warn("[panel] cannot open", error)); // first, while the key press still counts as a gesture
         withRepos(async repos => {
             const now = Date.now();
             if (command === "save-current") {
