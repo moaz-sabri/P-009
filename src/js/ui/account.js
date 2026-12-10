@@ -1,4 +1,4 @@
-// The Settings card for the optional account. Names come from TAM: they are set as text, never as HTML.
+// The Settings card for the optional account. Names come from MS: they are set as text, never as HTML.
 import { button, card } from "../foundation/ui/components.js";
 import { h } from "../foundation/ui/dom.js";
 import { i18n, t } from "../i18n.js";

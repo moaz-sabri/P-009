@@ -1,5 +1,5 @@
-// The optional account: sign-in through TAM, with the token kept in this browser (an extension has no cookies for the server).
-// Without a server or without TAM settings the extension simply stays local.
+// The optional account: sign-in through MS, with the token kept in this browser (an extension has no cookies for the server).
+// Without a server or without MS settings the extension simply stays local.
 export const DEFAULT_SERVER = "http://127.0.0.1:8009";
 
 export class ApiError extends Error {
@@ -15,7 +15,7 @@ export function normalizeServer(value) {
     return url.origin;
 }
 
-/** The result TAM's redirect carries back: "#token=…" or "#error=code". */
+/** The result MS's redirect carries back: "#token=…" or "#error=code". */
 export function parseAuthResult(finalUrl) {
     const hash = String(finalUrl ?? "").split("#")[1] ?? "";
     const params = new URLSearchParams(hash);
@@ -68,7 +68,7 @@ export function createAccountService({ repo, host, fetchFn = (...a) => fetch(...
             await repo.set({ ...(await load()), server, token: null, user: null });
             return true;
         },
-        /** Opens TAM's sign-in in a browser window. Throws Error("permission") when the user refuses the window. */
+        /** Opens MS's sign-in in a browser window. Throws Error("permission") when the user refuses the window. */
         async login() {
             if (!(await host.ensureIdentity())) throw new Error("permission");   // first, while the click still counts as a gesture
             const a = await load();
