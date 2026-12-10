@@ -71,7 +71,7 @@ const deployNotes = () => `نشر ${project.title} على استضافة PHP (ب
    و APP_URL و DB_HOST و DB_NAME و DB_USER و DB_PASSWORD، واترك REDIS_HOST فارغاً إن لم يتوفر Redis.
 4) أنشئ قاعدة بيانات فارغة ومستخدماً له صلاحيات عليها.
 5) اجعل storage/ و public/uploads/ قابلين للكتابة.
-6) افتح الموقع. (الجداول تُنشأ عند أول زيارة، أو: php bin/console migrate)
+6) افتح الموقع. (الجداول تُبنى من database/schema.sql عند أول زيارة، أو: php bin/console db:install)
 ${(project.deploy?.notes ?? []).map(n => `\n- ${n}`).join("")}
 
 التحديث: فكّ الزيب الجديد فوق القديم. .env وملفات storage و public/uploads ليست في الزيب فلا تُستبدل.
