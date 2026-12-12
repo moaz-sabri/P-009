@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Response;
+use App\Core\{Release, Response};
 
 final class HealthController
 {
     public function show(): Response
     {
-        return Response::ok(['time' => date('c')]);
+        return Response::ok(['time' => date('c')] + Release::info());
     }
 }
