@@ -50,9 +50,28 @@ curl -s "https://example.com/api/health?t=$(date +%s)"
 | `VPS_KNOWN_HOSTS` | ناتج `ssh-keyscan -p PORT HOST`؛ قارن البصمة بناتج `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` على الخادم |
 | `DEPLOY_PATH` | المسار الكامل لمجلد الموقع الذي فيه `.env`، مثل `/home/user/htdocs/example.com` |
 
+**مشاريع الدخول عبر MS** تحتاج سراً سابعاً: `MS_CONNECT_KEY`، لأن مكتبة MS-Connect في مستودع خاص. هو مفتاح قراءة فقط لذلك المستودع وحده:
+```bash
+ssh-keygen -t ed25519 -N "" -C "deploy ms-connect" -f ms-connect-key
+```
+- `ms-connect-key.pub` ← مستودع MS-Connect ← Settings ← Deploy keys (بلا Allow write access).
+- `ms-connect-key` كاملاً ← السر `MS_CONNECT_KEY` في مستودع المشروع، ثم احذف الملفين. المفتاح نفسه يصلح لكل المشاريع.
+- المكتبة تُرسل إلى الخادم مباشرة ولا تدخل نواتج البناء، فنواتج المستودع العام متاحة للجميع.
+
+وفي `.env` على الخادم: `MS_URL` (عنوان MS العام)، `MS_INTERNAL_URL` فارغ، `MS_CLIENT_ID` و`MS_CLIENT_SECRET` من أمر `sso:app` على خادم MS، و`MS_REDIRECT_URI` = `APP_URL` ثم `/auth/callback`. الخيار `check` يسأل MS ويخبرك إن كانت القيم مقبولة.
+
 **Variables** اختيارية: `VPS_PHP_BIN` (مثل `/usr/bin/php8.2`؛ الافتراضي `php`) و`VPS_PHP_FPM_SERVICE` (مثل `php8.2-fpm`؛ يحتاج `sudo` بلا كلمة سر لإعادة تحميله).
 
 **على الخادم** (مرة واحدة): ملف `.env` داخل `DEPLOY_PATH` بقيم الإنتاج، وقاعدة بيانات ومستخدم لها، وجذر الويب `DEPLOY_PATH/public`، وHTTPS يعمل.
+
+**nginx:** كل طلب ليس ملفاً موجوداً يجب أن يصل إلى `index.php`، حتى الصور: بعض الأيقونات (`/icons/icon-192.png`) يولّدها PHP. لوحات مثل CloudPanel تعزل الملفات الثابتة في `location` خاص بلا هذا السطر، فتعطي 404. أضفه داخله:
+```nginx
+location ~* ^.+\.(css|js|jpg|jpeg|gif|png|webp|svg|ico|woff2)$ {
+    # … الأسطر الموجودة تبقى
+    try_files $uri /index.php$is_args$args;
+}
+```
+الصور المرفوعة ليست في الحزمة: عند نقل موقع قائم انسخ `public/uploads` بيدك مع القاعدة.
 
 - النشر يبدّل الكود فقط. `.env` و`storage/` و`public/uploads` وأي ملف ليس في الحزمة تبقى مكانها.
 - الكود القديم ونسخة القاعدة (آخر 5) في `~/.deploy/<مجلد الموقع>/`، خارج الويب.
