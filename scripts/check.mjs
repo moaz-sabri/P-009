@@ -66,7 +66,9 @@ if (fullStack) for (const f of ["app", "bin", "templates", "database", "storage"
 for (const f of await readdir(".")) if (!ROOT.has(f)) fail(`not part of the standard layout (move or delete): ${f}`);
 const DOCS = new Set(["ARCHITECTURE.md", "DEVELOPMENT.md", "DEPLOYMENT.md", "ROADMAP.md", "USER_GUIDE.md"]);
 for (const f of existsSync("docs") ? await readdir("docs") : []) if (!DOCS.has(f)) fail(`docs/${f}: the standard docs are ${[...DOCS].join(", ")} — merge it into one of them`);
-for (const f of await list(".github")) if (![".github/workflows/ci.yml", ".github/pull_request_template.md", ".github/CODEOWNERS", ".github/dependabot.yml"].includes(f)) fail(`not part of the standard layout: ${f}`);
+// deploy.yml only where foundation.json turns it on ("deploy": { "github": true }).
+const DEPLOY = project.deploy?.github ? [".github/workflows/deploy.yml"] : [];
+for (const f of await list(".github")) if (![...DEPLOY, ".github/workflows/ci.yml", ".github/pull_request_template.md", ".github/CODEOWNERS", ".github/dependabot.yml"].includes(f)) fail(`not part of the standard layout: ${f}`);
 const SECTIONS = {
     "README.md": ["## ما هو", "## التشغيل", "## البنية", "## التوثيق", "## الترخيص"],
     "docs/ARCHITECTURE.md": ["## الطبقات", "## البيانات"],

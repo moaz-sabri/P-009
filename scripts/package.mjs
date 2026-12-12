@@ -56,6 +56,8 @@ async function nginxConf() {
         .replace(/^#.*\r?\n/gm, "")
         .replace("listen 80;", "listen 80;\n    server_name example.com;               # <-- your domain (enable HTTPS)")
         .replace(/root [^;]+;/, "root /var/www/site/public;            # <-- path of public/")
+        // Behind a "current" link (docs/DEPLOYMENT.md) PHP must get the path of the release, not of the link.
+        .replace("SCRIPT_FILENAME $document_root", () => "SCRIPT_FILENAME $realpath_root")
         .replace(/fastcgi_pass [^;]+;/, "fastcgi_pass unix:/run/php/php8.2-fpm.sock;   # <-- PHP-FPM socket");
 }
 
