@@ -51,6 +51,15 @@ curl -s "https://example.com/api/health?t=$(date +%s)"
 | `DEPLOY_PATH` | المسار الكامل لمجلد الموقع الذي فيه `.env`، مثل `/home/user/htdocs/example.com` |
 
 **كل موقع له مستخدم؟** (CloudPanel مثلاً) عندها `VPS_USER` يختلف من موقع لآخر، والنصف العام للمفتاح يجب أن يكون في `~/.ssh/authorized_keys` لكل واحد منهم. وإلا يظهر `Permission denied` مع بصمة المفتاح المرفوض.
+على الخادم بصلاحية root، مع وضع المجال الصحيح والسطر العام (`ssh-keygen -y -f المفتاح-الخاص` يطبعه):
+```bash
+U=$(stat -c %U /home/*/htdocs/example.com); H=$(getent passwd "$U" | cut -d: -f6)
+install -d -m 700 -o "$U" -g "$(id -gn "$U")" "$H/.ssh"
+printf '\n%s\n' 'ssh-ed25519 AAAA…' >> "$H/.ssh/authorized_keys"
+chown "$U:" "$H/.ssh/authorized_keys"; chmod 600 "$H/.ssh/authorized_keys"
+ssh-keygen -lf "$H/.ssh/authorized_keys"   # يجب أن تظهر بصمة المفتاح هنا
+```
+ما زال مرفوضاً؟ السبب يظهر في `journalctl -u ssh -n 30` (أو `/var/log/auth.log`). الأسباب المعتادة: مجلد المستخدم قابل للكتابة لغيره (`ls -ld "$H"`)، أو مستخدم بلا shell (`getent passwd "$U"`)، أو قيد في `sshd -T | grep -Ei 'allowusers|allowgroups|pubkeyauthentication'`.
 
 **مشاريع الدخول عبر MS** تحتاج سراً سابعاً: `MS_CONNECT_KEY`، لأن مكتبة MS-Connect في مستودع خاص. هو مفتاح قراءة فقط لذلك المستودع وحده:
 ```bash
