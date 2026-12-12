@@ -4,12 +4,13 @@
 ## Docker (التطوير)
 ```bash
 cp .env.example .env
-docker compose up -d       # http://127.0.0.1:8009 · phpMyAdmin http://127.0.0.1:9009
+docker compose up -d                   # http://127.0.0.1:8009
+docker compose --profile tools up -d   # + phpMyAdmin http://127.0.0.1:9009
 docker compose logs -f app-009
 docker compose exec app-009 composer test
 docker compose down        # docker compose down -v يحذف القاعدة
 ```
-الخدمات: `app-009` (PHP-FPM، يشغّل `composer install` ويبني قاعدة فارغة من `database/schema.sql` عند البدء)، `web-009` (nginx)، `mysql-009`، `phpmyadmin-009`، `node-009` (بناء ومراقبة الأصول).
+الخدمات: `app-009` (PHP-FPM، يشغّل `composer install` ويبني قاعدة فارغة من `database/schema.sql` عند البدء)، `web-009` (nginx)، `mysql-009`، `node-009` (يبني الأصول مرة ثم يتوقف؛ للمراقبة: `docker compose run --rm node-009 node scripts/serve.mjs --no-server`)، و`phpmyadmin-009` عند الطلب فقط (`--profile tools`).
 
 ## استضافة PHP (الإنتاج)
 ```bash
