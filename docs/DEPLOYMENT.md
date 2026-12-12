@@ -50,6 +50,8 @@ curl -s "https://example.com/api/health?t=$(date +%s)"
 | `VPS_KNOWN_HOSTS` | ناتج `ssh-keyscan -p PORT HOST`؛ قارن البصمة بناتج `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` على الخادم |
 | `DEPLOY_PATH` | المسار الكامل لمجلد الموقع الذي فيه `.env`، مثل `/home/user/htdocs/example.com` |
 
+**كل موقع له مستخدم؟** (CloudPanel مثلاً) عندها `VPS_USER` يختلف من موقع لآخر، والنصف العام للمفتاح يجب أن يكون في `~/.ssh/authorized_keys` لكل واحد منهم. وإلا يظهر `Permission denied` مع بصمة المفتاح المرفوض.
+
 **مشاريع الدخول عبر MS** تحتاج سراً سابعاً: `MS_CONNECT_KEY`، لأن مكتبة MS-Connect في مستودع خاص. هو مفتاح قراءة فقط لذلك المستودع وحده:
 ```bash
 ssh-keygen -t ed25519 -N "" -C "deploy ms-connect" -f ms-connect-key
